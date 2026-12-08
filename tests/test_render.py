@@ -43,13 +43,23 @@ def sample_graph():
         ("agent_review", 2025, "agents", "survey", "missing", ["agent"]),
     ]
     papers = []
+    subtracks = {
+        "information": "信息论", "attention": "Transformer 与缩放律",
+        "retrieval": "检索增强", "agent": "工具使用", "agent_review": "工具使用",
+    }
+    awards = {"attention": "Best Paper", "retrieval": "Outstanding Paper",
+              "agent": "Test-of-Time Award"}
     for pid, year, domain, tier, status, parents in rows:
         in_zotero = status.startswith("in_zotero")
+        lists = ["Ilya 30"] if tier == "landmark" else []
+        if pid in awards:
+            lists.append(awards[pid])
         papers.append({
             "id": pid, "year": year, "domain": domain, "tier": tier, "parents": parents,
+            **({"subtrack": subtracks[pid]} if pid in subtracks else {}),
             "title": f"Example Paper on {pid.title()}", "short_title": pid.title(),
             "zh_title": "示例研究", "authors": "Chen et al.", "venue": "示例会议",
-            "secondary_domains": [], "lists": ["Ilya 30"] if tier == "landmark" else [],
+            "secondary_domains": [], "lists": lists,
             "summary_zh": '含有 </script> 与 </ScRiPt >、<!-- <script> 以及 "引号" 的摘要。',
             "key_contribution": "跨领域的模型表示与信息整合，含 __GRAPH_DATA_JSON__ 字面量。",
             "url": "https://arxiv.org/abs/1706.03762", "arxiv_id": "1706.03762",
@@ -140,18 +150,22 @@ class RenderTests(unittest.TestCase):
 
     def test_safe_json_and_interactive_structure(self):
         page = self.verify_html(render(self.graph, self.template))
-        for element_id in ("metrics", "quick-filters", "domain-filters", "search", "view-map",
+        for element_id in ("metrics", "quick-filters", "domain-filters", "subtrack-row",
+                           "subtrack-filters", "search", "view-map", "lineage-dock", "focus-lineage",
                            "atlas", "nodes", "edges", "era-nav", "view-road", "roadmap",
                            "view-gaps", "gap-rows", "inspector", "theme-toggle", "fit"):
             with self.subTest(element=element_id):
                 self.assertIn(element_id, page.ids)
         js = "".join(page.scripts[1][1])
         for function in ("layoutGraph", "renderGraph", "computeLineage", "centerOnPaper",
-                         "fitGraph", "renderInspector", "renderRoadmap", "renderGaps",
+                         "fitGraph", "renderLineageDock", "renderInspector", "renderRoadmap", "renderGaps",
                          "exportBibTeX", "exportMarkdown", "downloadGaps"):
             with self.subTest(function=function):
                 self.assertIn(f"function {function}(", js)
         self.assertIn("ai_lit_map_progress_v1", js)
+        self.assertRegex(js, r'\["best",\s*"🏅 顶会获奖",\s*hasAward\]')
+        self.assertIn("of groupBySubtrack(group)", js)
+        self.assertIn('"subtrack-heading"', js)
 
     def test_cli_creates_parent_and_matches_render(self):
         with TemporaryDirectory() as work:

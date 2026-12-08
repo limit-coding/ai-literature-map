@@ -5,6 +5,8 @@ the preprint. The Ilya 30 tag follows the documented public reading-list mirror:
 https://github.com/dzyim/ilya-sutskever-recommended-reading
 """
 
+from data.papers_expansion import expanded_catalog
+
 
 def paper(
     id, year, short_title, title, zh_title, authors, venue, summary_zh,
@@ -33,8 +35,9 @@ def paper(
 
 
 ILYA = ("Ilya 30",)
+BEST = ("Best Paper",)
 
-CATALOG = {
+_BASE_CATALOG = {
     "foundations": (
         paper("shannon", 1948, "Shannon Entropy", "A Mathematical Theory of Communication", "通信的数学理论",
               "Claude E. Shannon", "Bell System Technical Journal",
@@ -210,7 +213,7 @@ CATALOG = {
               "Kaiming He; Xiangyu Zhang; Shaoqing Ren; Jian Sun", "CVPR 2016",
               "用恒等捷径让每一层学习增量，使百层网络易于优化，并为后来的 Transformer 残差流提供结构参照。",
               "Residual blocks with identity shortcuts", arxiv_id="1512.03385",
-              parents=("vgg", "batch_norm"), secondary=("foundations",), tier="landmark", lists=ILYA),
+              parents=("vgg", "batch_norm"), secondary=("foundations",), tier="landmark", lists=ILYA + BEST),
         paper("dilated_convolutions", 2015, "Dilated Convolutions", "Multi-Scale Context Aggregation by Dilated Convolutions", "空洞卷积的多尺度上下文聚合",
               "Fisher Yu; Vladlen Koltun", "ICLR 2016",
               "在保留空间分辨率的同时扩大感受野，使密集预测能融合更远距离的上下文。",
@@ -243,7 +246,8 @@ CATALOG = {
         paper("swin_transformer", 2021, "Swin Transformer", "Swin Transformer: Hierarchical Vision Transformer using Shifted Windows", "移位窗口分层视觉 Transformer",
               "Ze Liu et al.", "ICCV 2021",
               "交替移动局部注意力窗口，在控制高分辨率计算成本的同时建立跨窗口的信息通路。",
-              "Shifted-window attention and hierarchical feature maps", arxiv_id="2103.14030", parents=("vit", "vgg")),
+              "Shifted-window attention and hierarchical feature maps", arxiv_id="2103.14030", parents=("vit", "vgg"),
+              lists=BEST),
         paper("mae", 2021, "Masked Autoencoders", "Masked Autoencoders Are Scalable Vision Learners", "可扩展的掩码视觉自编码器",
               "Kaiming He et al.", "CVPR 2022",
               "仅编码少量可见图块，再重建大量被遮盖的像素，使视觉 Transformer 能从无标签图像中高效预训练。",
@@ -336,7 +340,7 @@ CATALOG = {
               "Tom B. Brown et al.", "NeurIPS 2020",
               "展示扩大模型后可通过提示中的示例适配任务，在推理期间无需更新权重。",
               "Large-scale in-context few-shot learning", arxiv_id="2005.14165",
-              parents=("gpt2", "scaling_laws"), secondary=("posttraining", "agents"), tier="landmark"),
+              parents=("gpt2", "scaling_laws"), secondary=("posttraining", "agents"), tier="landmark", lists=BEST),
         paper("rag", 2020, "RAG", "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks", "面向知识密集任务的检索增强生成",
               "Patrick Lewis et al.", "NeurIPS 2020",
               "将可检索的文档索引接入生成模型，使知识密集任务能以外部文本为依据，并可独立更新知识库。",
@@ -467,7 +471,7 @@ CATALOG = {
               "Yuntao Bai et al.", "arXiv preprint",
               "用显式原则引导模型批评、修订并比较回答，使无害性训练能够利用模型生成的偏好。",
               "Principle-guided critique and reinforcement learning from AI feedback", arxiv_id="2212.08073",
-              parents=("instructgpt",), secondary=("rl",), tier="landmark"),
+              parents=("instructgpt",), secondary=("rl",), tier="landmark", lists=BEST),
         paper("self_instruct", 2022, "Self-Instruct", "Self-Instruct: Aligning Language Models with Self-Generated Instructions", "用自生成指令对齐语言模型",
               "Yizhong Wang et al.", "ACL 2023",
               "从少量种子任务出发，生成并筛选新指令、输入和回答，以较低标注成本扩大指令训练集。",
@@ -725,7 +729,7 @@ CATALOG = {
               "Jake Bruce et al.", "ICML 2024",
               "从没有动作标签的视频学习可控的潜动作与时序模型，生成能够随控制输入继续演化的环境。",
               "Latent actions and autoregressive interactive video generation", arxiv_id="2402.15391",
-              parents=("world_models", "vit"), secondary=("cv", "agents"), tier="landmark"),
+              parents=("world_models", "vit"), secondary=("cv", "agents"), tier="landmark", lists=BEST),
         paper("sora", 2024, "Sora", "Video generation models as world simulators", "作为世界模拟器的视频生成模型",
               "Tim Brooks et al.", "OpenAI technical report",
               "用时空潜补丁和扩散 Transformer 统一处理不同分辨率与时长的视频，观察规模化生成中的模拟能力。",
@@ -809,7 +813,7 @@ CATALOG = {
               "Cheng Chi et al.", "Robotics: Science and Systems 2024",
               "用手持夹具采集自然场景示范，并对动作表示与执行延迟做适配，将数据采集与昂贵的机器人硬件解耦。",
               "Handheld demonstration capture and latency-aware policy transfer", arxiv_id="2402.10329",
-              parents=("diffusion_policy", "act")),
+              parents=("diffusion_policy", "act"), lists=BEST),
         paper("octo", 2024, "Octo", "Octo: An Open-Source Generalist Robot Policy", "开源通用机器人策略 Octo",
               "Octo Model Team", "Robotics: Science and Systems 2024",
               "在跨平台操作轨迹上预训练通用策略，允许用相同骨干适配新的观测输入、动作空间与机器人。",
@@ -872,6 +876,78 @@ CATALOG = {
               parents=("pi0", "groot_n1", "dreamzero", "vla_jepa", "react"), secondary=("world_models", "agents"), tier="landmark"),
     ),
 }
+
+_BASE_SUBTRACK_PAPERS = {
+    "foundations": {
+        "信息论与早期网络": """
+            shannon perceptron backpropagation hinton_van_camp mdl_tutorial
+            machine_super_intelligence complexodynamics coffee_automaton
+        """,
+        "循环与生成基石": """
+            lstm vae gan rnn_regularization neural_turing_machine understanding_lstm
+            karpathy_rnn pointer_networks order_matters variational_lossy_autoencoder relational_rnn
+        """,
+        "Transformer 与缩放律": "attention_is_all_you_need annotated_transformer scaling_laws attention_residuals",
+        "高效架构与系统原语": "batch_norm relational_networks mpnn gpipe flash_attention mamba",
+    },
+    "cv": {
+        "经典检测分割与跟踪": "lenet alexnet rcnn vgg unet resnet dilated_convolutions identity_resnet yolo sam",
+        "多模态与视觉基座": "vit clip swin_transformer mae dinov2 llava",
+        "图像与视频生成": "ddpm latent_diffusion dit flow_matching flux",
+        "3D 重建与几何视觉": "",
+    },
+    "pretraining": {
+        "基座模型演进": "word2vec seq2seq bahdanau_attention deep_speech_2 gpt1 bert gpt2 t5 gpt3 palm llama llama2 llama3 qwen25",
+        "稀疏 MoE 与长上下文": """
+            transformer_xl rag gshard switch_transformers roformer alibi mixtral deepseek_v2
+            deepseek_v3 kimi_linear kimi_k2 kimi_k3
+        """,
+        "训练系统与推理加速": "",
+        "数据工程与评估基准": "chinchilla llm_survey",
+    },
+    "posttraining": {
+        "对齐与偏好优化": "flan instructgpt constitutional_ai self_instruct dpo llm_as_a_judge",
+        "高效微调与蒸馏": "knowledge_distillation lora qlora",
+        "推理与可验证强化学习 (RLVR)": """
+            chain_of_thought self_consistency star process_reward_models deepseekmath test_time_compute
+            openai_o1 deepseek_r1 kimi_k15 dapo
+        """,
+    },
+    "rl": {
+        "深度 RL 算法基石": "sutton_barto q_learning dqn_preprint dqn trpo ppo human_preferences sac",
+        "树搜索与博弈规划": "alphago alphazero muzero",
+        "离线、上下文与物理控制 RL": "deepmimic decision_transformer",
+    },
+    "agents": {
+        "经典 Agent 与工具范式": "react toolformer mcp agentic_rl_survey",
+        "编程与软件工程 Agentic RL": "swe_bench swe_agent swe_rl self_play_swe_rl",
+        "搜索与深度研究 Agentic RL": "search_r1",
+        "GUI、多轮与自演化 Agent": "generative_agents reflexion voyager osworld ragen ragen2",
+    },
+    "world_models": {
+        "模型强化学习 (Dreamer/TD-MPC)": "world_models planet dreamer dreamerv2 td_mpc dreamerv3 td_mpc2",
+        "表征世界模型 (JEPA)": "autonomous_machine_intelligence i_jepa v_jepa v_jepa2",
+        "视频与物理世界模型": "genie sora cosmos dreamzero world_model_survey",
+    },
+    "embodied": {
+        "VLA 通用策略": "saycan rt1 code_as_policies palm_e rt2 octo openvla pi0 groot_n1 vla_survey vla_jepa aw0",
+        "扩散与模仿操作策略": "alvinn act diffusion_policy diffuser_actor_3d",
+        "动作重定向与人形全身控制": "amp beyondmimic supermimic",
+        "灵巧手与遥操作 (UMI/Dex)": "umi",
+        "仿真基准与机器人绘画": "eureka robocasa maniskill3",
+    },
+}
+SUBTRACKS = {domain: tuple(tracks) for domain, tracks in _BASE_SUBTRACK_PAPERS.items()}
+_BASE_SUBTRACKS = {
+    domain: {paper_id: track for track, ids in tracks.items() for paper_id in ids.split()}
+    for domain, tracks in _BASE_SUBTRACK_PAPERS.items()
+}
+CATALOG = {
+    domain: tuple({**entry, "subtrack": _BASE_SUBTRACKS[domain][entry["id"]]} for entry in entries)
+    for domain, entries in _BASE_CATALOG.items()
+}
+for (domain, subtrack), entries in expanded_catalog(paper).items():
+    CATALOG[domain] += tuple({**entry, "subtrack": subtrack} for entry in entries)
 
 PAPERS = [
     {**entry, "domain": domain}

@@ -48,6 +48,7 @@ DOMAIN_SUBCOLLECTIONS = {
 }
 ILYA_COLLECTION_NAME = "⭐ Ilya Sutskever Top 30"
 LANDMARK_COLLECTION_NAME = "🏆 核心里程碑（Landmark）"
+BEST_PAPER_COLLECTION_NAME = "🏅 顶会获奖精选（Best Paper）"
 
 
 def safe_filename(paper: dict) -> str:
@@ -362,6 +363,7 @@ def sync_to_zotero(papers: list[dict], pdf_map: dict[str, str], dry_run: bool = 
     }
     ilya_col = get_or_create_collection(ILYA_COLLECTION_NAME, root_col)
     landmark_col = get_or_create_collection(LANDMARK_COLLECTION_NAME, root_col)
+    best_paper_col = get_or_create_collection(BEST_PAPER_COLLECTION_NAME, root_col)
 
     counters = {
         "reused_existing_zotero": 0,
@@ -437,6 +439,11 @@ def sync_to_zotero(papers: list[dict], pdf_map: dict[str, str], dry_run: bool = 
         if p.get("tier") == "landmark":
             link_collection(landmark_col, item_id)
             add_tag(item_id, "AI-Milestone")
+        if any(re.search(r"best paper|outstanding|test-of-time", x, re.I) for x in p.get("lists", [])):
+            link_collection(best_paper_col, item_id)
+            add_tag(item_id, "Best-Paper")
+        if p.get("subtrack"):
+            add_tag(item_id, p["subtrack"])
         add_tag(item_id, "AI-Atlas")
 
     if dry_run:

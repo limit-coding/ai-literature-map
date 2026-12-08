@@ -8,6 +8,7 @@ import re
 import sys
 import unicodedata
 from collections import Counter
+from collections.abc import Iterator
 from datetime import datetime, timezone
 from graphlib import TopologicalSorter
 from pathlib import Path
@@ -18,7 +19,7 @@ if __package__ is None:
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(ROOT))
 
-from data.papers_catalog import PAPERS
+from data.papers_catalog import PAPERS, SUBTRACKS
 
 
 DOMAINS = [
@@ -75,6 +76,12 @@ ERAS = [
     )
 ]
 STATUSES = ("in_zotero_pdf", "in_zotero_meta", "local_file", "missing")
+RESEARCH_COLLECTION_PREFIXES = (
+    "LLM 科研路线｜",
+    "动作重定向与模仿学习｜",
+    "具身智能 2026/",
+    "计算机视觉学习路线｜",
+)
 
 # Exact alternate titles and filenames, including short names unsafe for general
 # prefix or substring matching. The build never reads the PDFs themselves.
@@ -98,6 +105,9 @@ ALIASES = {
     "dreamerv3": ("DreamerV3", "Mastering Diverse Domains through World Models"),
     "td_mpc": ("TD-MPC",),
     "dreamzero": ("DreamZero", "NVIDIA DreamZero: World Action Models Are Zero-Shot Policies"),
+    "open_x_embodiment": ("Open X-Embodiment: Robotic Learning Datasets and RT-X",),
+    "distilled_feature_fields": ("Distilled Feature Fields Enable Few-Shot Manipulation",),
+    "alphaedit": ("AlphaEdit: Null-Space Constrained Model Editing for Language Models",),
 }
 
 ARXIV_ID = re.compile(r"(\d{4}\.\d{4,5}|[a-z][a-z.-]*/\d{7})(?:v\d+)?", re.I)
@@ -108,6 +118,7 @@ JOURNAL = re.compile(
     r"Machine Learning|ACM Transactions|Neurocomputing|JMLR|TMLR)"
 )
 LocalRecord = tuple[dict, Optional[str], set[str], set[str]]
+MatchCandidate = tuple[int, dict]
 
 
 def normalize_title(title: str) -> str:
@@ -146,12 +157,11 @@ class LocalMatcher:
         return item, arxiv_id(item.get("arxiv_id")), full, main
 
     @staticmethod
-    def _best_match(records: list[LocalRecord], paper: dict) -> dict | None:
+    def _candidates(records: list[LocalRecord], paper: dict) -> Iterator[MatchCandidate]:
         target_arxiv = arxiv_id(paper["arxiv_id"])
         target_full, target_main = title_keys([paper["title"]])
         aliases = {normalize_title(title) for title in ALIASES.get(paper["id"], ())}
         long_main = {title for title in target_main if len(title) >= 18}
-        candidates = []
         for item, item_arxiv, full, main in records:
             if target_arxiv and item_arxiv:
                 if item_arxiv != target_arxiv:
@@ -159,23 +169,42 @@ class LocalMatcher:
                 rank = 0
             elif target_full & full:
                 rank = 1
-            elif long_main & main:
+            elif aliases & full:
                 rank = 2
-            elif aliases & (full | main):
+            elif long_main & main:
                 rank = 3
+            elif aliases & main:
+                rank = 4
             else:
                 continue
-            score = (
-                not item.get("has_pdf", False), rank,
-                item.get("zotero_key") or item.get("local_path") or "",
-            )
-            candidates.append((score, item))
-        return min(candidates, key=lambda candidate: candidate[0])[1] if candidates else None
+            yield rank, item
+
+    @staticmethod
+    def _match_score(candidate: MatchCandidate) -> tuple[bool, bool, int, bool, str]:
+        rank, item = candidate
+        in_research_collection = any(
+            collection.startswith(RESEARCH_COLLECTION_PREFIXES)
+            for collection in item.get("collections", ())
+        )
+        return (
+            rank > 2, not item.get("has_pdf", False), rank, not in_research_collection,
+            item.get("zotero_key") or item.get("local_path") or "",
+        )
 
     def match(self, paper: dict) -> dict:
-        zotero = self._best_match(self.zotero, paper)
-        has_zotero_pdf = bool(zotero and zotero.get("has_pdf"))
-        standalone = None if has_zotero_pdf else self._best_match(self.files, paper)
+        zotero_candidates = list(self._candidates(self.zotero, paper))
+        _, zotero = min(zotero_candidates, key=self._match_score, default=(None, {}))
+        has_zotero_pdf = zotero.get("has_pdf", False)
+        standalone = {}
+        if not has_zotero_pdf:
+            _, standalone = min(self._candidates(self.files, paper), key=self._match_score, default=(None, {}))
+
+        # A preprint and its proceedings copy may appear in different collections.
+        # Main-title matches can share a prefix while referring to different papers.
+        collections = set(zotero.get("collections", ()))
+        for rank, item in zotero_candidates:
+            if rank <= 2:
+                collections.update(item.get("collections", ()))
 
         if has_zotero_pdf:
             status = "in_zotero_pdf"
@@ -189,12 +218,11 @@ class LocalMatcher:
 
         path_item = standalone or zotero or {}
         matched = zotero or standalone or {}
-        zotero = zotero or {}
         return {
             "status": status,
             "zotero_key": zotero.get("zotero_key"),
             "zotero_url": zotero.get("zotero_url"),
-            "zotero_collections": zotero.get("collections", []),
+            "zotero_collections": sorted(collections),
             "local_path": path_item.get("local_path"),
             "matched_title": matched.get("title"),
         }
@@ -209,6 +237,8 @@ def build_graph(index: dict) -> dict:
 
     edges = []
     for paper in catalog:
+        if paper["subtrack"] not in SUBTRACKS[paper["domain"]]:
+            raise ValueError(f"Invalid subtrack of {paper['id']}: {paper['subtrack']}")
         if len(set(paper["parents"])) != len(paper["parents"]):
             raise ValueError(f"Duplicate parent of {paper['id']}")
         for parent_id in paper["parents"]:

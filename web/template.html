@@ -12,6 +12,7 @@
   --faint:#202c40; --accent:#7cddce; --accent-bg:#153431; --button:#182438; --grid:#2c3a4c;
   --lane:#111f32; --era:#91afce; --node:#152338; --shadow:#0005; --dot:#354456;
   --pdf:#50c89d; --meta:#e5af59; --file:#69aaf2; --missing:#8e9caf;
+  --award:#ffdc8d; --award-bg:#48371c;
   --sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
   --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
 }
@@ -21,6 +22,7 @@
   --accent:#006f62; --accent-bg:#ddf2ec; --button:#f4f7f8; --grid:#cdd8dd; --lane:#e8eff4;
   --era:#466784; --node:#fff; --shadow:#20354c18; --dot:#c3cfd7;
   --pdf:#12815a; --meta:#a46500; --file:#226fbe; --missing:#738298;
+  --award:#774800; --award-bg:#fff0ca;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--sans)}
@@ -55,6 +57,7 @@ h1,h2,h3,h4,p{margin:0}h1{font-size:clamp(20px,2vw,29px);line-height:1.25;letter
 kbd{font:11px var(--mono);border:1px solid var(--border);border-radius:3px;padding:1px 5px}
 .filters{display:flex;align-items:baseline;gap:10px;margin:0 0 9px}.filter-label{font-size:11px;color:var(--muted);flex:none}.filters .flex{gap:5px}
 .filter{gap:6px;font-size:12px;line-height:1.4;border:1px solid var(--border);background:var(--panel);border-radius:20px;padding:4px 9px}
+#subtrack-hint{color:var(--muted);font-size:11px}
 .filter[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
 .filter.domain[aria-pressed=true]{border-color:var(--c);color:var(--text);background:var(--surface)}
 .count{font:10px var(--mono);color:var(--muted)}
@@ -111,12 +114,16 @@ kbd{font:11px var(--mono);border:1px solid var(--border);border-radius:3px;paddi
 .empty{color:var(--muted);text-align:center;padding:34px 12px}.map-empty{position:absolute;inset:40% 10% auto;pointer-events:none}
 .road-content,.table-wrap{max-height:max(560px,72dvh);overflow:auto}.road-content{padding:14px 18px 25px}
 .domain-section+.domain-section{margin-top:26px}.domain-intro{gap:9px}.domain-intro h3{font-size:17px}.domain-intro .domain-dot{width:10px;height:10px}
-.description{font-size:12px;color:var(--muted);margin-top:4px}.era-heading{font-size:12px;color:var(--secondary);margin:15px 0 8px}
+.description{font-size:12px;color:var(--muted);margin-top:4px}.subtrack-heading{font-size:13px;color:var(--secondary);margin:16px 0 8px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:9px}
 .paper-card{display:block;width:100%;height:100%;text-align:left;padding:13px 14px;border:1px solid var(--border);border-left:3px solid var(--c);background:var(--surface)}
 .paper-card strong{display:block;color:var(--text);font-size:15px;margin:7px 0 5px}.paper-card p{font-size:12px;color:var(--secondary);line-height:1.65}
 .card-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--muted);font:11px var(--mono)}
 .badge{display:inline-flex;gap:4px;padding:2px 7px;border-radius:4px;background:var(--surface);border:1px solid var(--border);font-size:11px;color:var(--secondary)}.ilya{color:var(--accent);background:var(--accent-bg)}
+.badge.award{color:var(--award);background:var(--award-bg);border-color:currentColor}
+.badge.subtrack{border-left:2px solid var(--c,var(--era));overflow-wrap:anywhere}
+.paper-card .flex,.lineage-item .flex{margin-top:6px}.lineage-col.center>.flex{margin:6px 0}
+.lineage-chip{flex-wrap:wrap;max-width:100%}
 .table-wrap table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}.table-wrap th{background:var(--surface);color:var(--muted);position:sticky;top:0;font-weight:500}
 th,td{padding:10px 14px;border-bottom:1px solid var(--faint)}td:first-child{font:12px var(--mono);color:var(--muted)}
 .title-btn{display:block;text-align:left;color:var(--text);padding:2px;font-weight:600}.table-link{color:var(--accent);white-space:nowrap}
@@ -161,6 +168,7 @@ th,td{padding:10px 14px;border-bottom:1px solid var(--faint)}td:first-child{font
 <label class="search"><svg class="icon"><use href="#i-search"/></svg><input id="search" type="search" placeholder="搜索论文、作者、会议或技术…" aria-label="搜索文献"><kbd>/</kbd></label></div>
 <div class="filters"><span class="filter-label">筛选</span><div id="quick-filters" class="flex" role="group" aria-label="快速筛选"></div></div>
 <div class="filters"><span class="filter-label">领域</span><div id="domain-filters" class="flex" role="group" aria-label="领域筛选"></div></div>
+<div class="filters" id="subtrack-row"><span class="filter-label">细分方向</span><span id="subtrack-hint">先选择上方任意领域，即可按细分研究方向进一步筛选</span><div id="subtrack-filters" class="flex" role="group" aria-label="细分方向筛选" hidden></div></div>
 <div class="workspace" id="workspace"><div>
 <section class="panel" id="view-map"><div class="section-head"><div class="section-title"><svg class="icon"><use href="#i-map"/></svg><h2>演进脉络</h2><span id="map-count" class="detail"></span></div>
 <div class="actions"><button id="focus-lineage" class="control" aria-pressed="false" disabled title="仅在图中显示当前选中节点的前置与后续文献">只看前后脉络</button>
@@ -219,11 +227,17 @@ function loadProgress() {
 let progress = loadProgress();
 let activeView = "map", quick = "all", selected = null, hovered = null, showAllEdges = true, focusLineageOnly = false;
 let enabledDomains = new Set(), visible = [], visibleEdges = [], selectedTrigger = null;
+let selectedSubtrack = null;
 let progressSaved = true;
 const readingState = id => progress.get(id) || "unread";
 const isGap = p => ["missing","in_zotero_meta"].includes(p.local.status);
+const subtrackOf = p => p.subtrack?.trim() || "未标注细分方向";
+const isAward = label => /best paper|outstanding|test-of-time/i.test(label);
+const hasAward = p => (p.lists || []).some(isAward);
+const hasIlya = p => (p.lists || []).includes("Ilya 30");
 const quickOptions = [
-  ["all","全部",() => true],["ilya","⭐ Ilya 30",p => p.lists.includes("Ilya 30")],
+  ["all","全部",() => true],["ilya","⭐ Ilya 30",hasIlya],
+  ["best","🏅 顶会获奖",hasAward],
   ["landmark","🏆 核心里程碑",p => p.tier === "landmark"],
   ["frontier","🚀 2025–2026 前沿",p => p.year >= 2025 && p.year <= 2026],
   ["owned","✅ 本地/Zotero 已有",p => p.local.status !== "missing"],
@@ -260,6 +274,15 @@ function statusLabel(p,full=false) {
   return n;
 }
 function badge(label,cls="") { return el("span","badge "+cls,label); }
+function paperBadges(p,allLists=false) {
+  const tags = el("span","flex");
+  tags.append(badge(subtrackOf(p),"subtrack"));
+  for (const label of p.lists || []) {
+    const style = isAward(label) ? "award" : label==="Ilya 30" ? "ilya" : "";
+    if (style || allLists) tags.append(badge(label,style));
+  }
+  return tags;
+}
 function link(label,raw,zotero=false) {
   if (!raw) return null;
   try {
@@ -288,6 +311,7 @@ function renderMetrics() {
   }));
 }
 const quickButtons = new Map(), domainButtons = new Map(), domainCounts = new Map();
+const subtrackButtons = new Map();
 function buildFilters() {
   for (const [key,label] of quickOptions) {
     const b = button(label,"filter",() => { quick = key; refresh(true); });
@@ -308,19 +332,47 @@ function buildFilters() {
     b.title = d.description;
     domainButtons.set(d.id,b); domainCounts.set(d.id,count); $("domain-filters").append(b);
   }
+  const tracks = [...new Set(papers.map(subtrackOf))].sort((a,b) => a.localeCompare(b,"zh-CN"));
+  for (const track of [null,...tracks]) {
+    const b = button(track ?? "全部细分","filter",() => {
+      selectedSubtrack = selectedSubtrack===track ? null : track;
+      refresh(true);
+    });
+    const count = el("span","count");
+    b.append(count);
+    subtrackButtons.set(track,{button:b,count});
+    $("subtrack-filters").append(b);
+  }
 }
 function refresh(resetPosition=false) {
   const query = fold($("search").value).trim().split(/\s+/).filter(Boolean);
   const matchQuick = quickOptions.find(([key]) => key===quick)[2];
   const matches = papers.filter(p => matchQuick(p) && query.every(term => searchIndex.get(p.id).includes(term)));
-  visible = matches.filter(p => !enabledDomains.size || enabledDomains.has(p.domain));
+  const scoped = enabledDomains.size > 0;
+  const availableTracks = new Set(papers.filter(p => enabledDomains.has(p.domain)).map(subtrackOf));
+  if (!availableTracks.has(selectedSubtrack)) selectedSubtrack = null;
+  const matchesTrack = p => selectedSubtrack===null || subtrackOf(p)===selectedSubtrack;
+  let candidates = matches.filter(p => !scoped || enabledDomains.has(p.domain));
+  if (selected && !candidates.some(p => p.id===selected && matchesTrack(p))) closeInspector(false);
   if (focusLineageOnly && selected && byId.has(selected)) {
     const chain = computeLineage(selected);
-    visible = visible.filter(p => chain.ancestors.has(p.id) || chain.descendants.has(p.id));
+    candidates = candidates.filter(p => chain.ancestors.has(p.id) || chain.descendants.has(p.id));
   }
+  const counts = new Map();
+  for (const p of candidates) {
+    const track = subtrackOf(p);
+    counts.set(track,(counts.get(track) || 0)+1);
+  }
+  $("subtrack-hint").hidden = scoped;
+  $("subtrack-filters").hidden = !scoped;
+  for (const [track,{button,count}] of subtrackButtons) {
+    button.hidden = track!==null && !availableTracks.has(track);
+    button.setAttribute("aria-pressed",track===selectedSubtrack);
+    count.textContent = track===null ? candidates.length : counts.get(track) || 0;
+  }
+  visible = candidates.filter(matchesTrack);
   const ids = new Set(visible.map(p => p.id));
   visibleEdges = graph.edges.filter(e => ids.has(e.source) && ids.has(e.target));
-  if (selected && !ids.has(selected)) closeInspector(false);
   hovered = null;
   for (const [key,b] of quickButtons) b.setAttribute("aria-pressed",key===quick);
   for (const [id,b] of domainButtons) b.setAttribute("aria-pressed",id===null ? !enabledDomains.size : enabledDomains.has(id));
@@ -352,7 +404,7 @@ for (const [key,value] of Object.entries(statuses)) {
 $("legend").append(el("span","","★ 里程碑"),el("span","","┄ 跨域关联"));
 
 // Horizontal space is allocated by era. Within an era, each year has a stable anchor.
-const eraWidths = [520,550,740,590,510];
+const eraWidths = [420,460,680,920,980];
 let timelineWidth = 0;
 const columns = eras.map((e,i) => {
   const col = {...e,x:timelineWidth,w:eraWidths[i] || 510}; timelineWidth += col.w; return col;
@@ -376,7 +428,9 @@ function layoutGraph() {
     const ends = [], group = visible.filter(p => p.domain===d.id);
     for (const p of group) {
       const landmark = p.tier==="landmark", h = landmark ? 47 : 43;
-      const w = Math.min(204,Math.max(landmark ? 138 : 120,Math.ceil(canvasText.measureText(p.short_title).width)+30));
+      // Reserve room for both pills and the read check even on short titles.
+      const minWidth = hasIlya(p) && hasAward(p) ? 148 : landmark ? 138 : 120;
+      const w = Math.min(204,Math.max(minWidth,Math.ceil(canvasText.measureText(p.short_title).width)+30));
       const x = xForYear(p.year)-w/2;
       let row = ends.findIndex(end => end+18<=x);
       if (row===-1) row = ends.length;
@@ -402,7 +456,8 @@ function edgePath(a,b) {
 }
 function drawNode(p) {
   const box = positions.get(p.id), d = domainById.get(p.domain);
-  const n = svg("g",{class:"graph-node "+p.tier,transform:"translate("+box.x+" "+box.y+")",tabindex:0,role:"button","aria-label":p.short_title+"，"+p.year+"，"+statuses[p.local.status].label});
+  const label = [p.short_title,p.year,statuses[p.local.status].label,...(p.lists || []).filter(isAward)].join("，");
+  const n = svg("g",{class:"graph-node "+p.tier,transform:"translate("+box.x+" "+box.y+")",tabindex:0,role:"button","aria-label":label});
   n.style.setProperty("--c",d.color);
   n.append(svg("title",{},p.title+" · "+p.year),svg("rect",{class:"node-card",width:box.w,height:box.h,rx:8}));
   const status = statuses[p.local.status], titleY = p.tier==="landmark" ? 19 : 17, metaY = titleY+17;
@@ -410,9 +465,14 @@ function drawNode(p) {
   n.append(svg("circle",{cx:13,cy:metaY-3,r:3.4,fill:p.local.status==="missing" ? "none" : status.color,stroke:status.color}),
     svg("text",{class:"node-year",x:21,y:metaY},p.year));
   if (p.tier==="landmark") n.append(svg("text",{x:51,y:metaY,fill:"var(--c)","font-size":11},"★"));
-  if (p.lists.includes("Ilya 30")) {
+  if (hasIlya(p)) {
     n.append(svg("rect",{x:65,y:metaY-10,width:27,height:13,rx:4,fill:"var(--accent-bg)"}),
       svg("text",{x:69,y:metaY,fill:"var(--accent)","font-family":"var(--mono)","font-size":9},"Ilya"));
+  }
+  if (hasAward(p)) {
+    const x = hasIlya(p) ? 96 : 65;
+    n.append(svg("rect",{x,y:metaY-10,width:29,height:13,rx:4,fill:"var(--award-bg)"}),
+      svg("text",{x:x+4,y:metaY,fill:"var(--award)","font-family":"var(--mono)","font-size":9},"Best"));
   }
   if (readingState(p.id)==="read") n.append(svg("text",{class:"node-check",x:box.w-18,y:metaY},"✓"));
   n.onpointerenter = () => { hovered=p.id; highlightLineage(); };
@@ -630,6 +690,16 @@ atlas.onkeydown=e => {
 };
 new ResizeObserver(updateCamera).observe($("map-stage"));
 
+function groupBySubtrack(entries) {
+  // Filtering preserves the atlas's year and paper ID order within each group.
+  const groups = new Map();
+  for (const p of entries) {
+    const track = subtrackOf(p);
+    if (!groups.has(track)) groups.set(track,[]);
+    groups.get(track).push(p);
+  }
+  return groups;
+}
 function renderRoadmap() {
   const sections=[];
   for (const d of domains) {
@@ -638,21 +708,17 @@ function renderRoadmap() {
     s.style.setProperty("--c",d.color);
     head.append(el("i","domain-dot"),el("h3","",d.name_zh),el("span","detail",group.length+" 篇"));
     s.append(head,el("p","description",d.description));
-    for (const c of columns) {
-      const entries=group.filter(p => p.year>=c.start && p.year<=c.end);
-      if (!entries.length) continue;
+    for (const [track,entries] of groupBySubtrack(group)) {
       const cards=el("div","cards");
       for (const p of entries) {
         const card=button("","paper-card",() => selectPaper(p.id,false,card));
         const meta=el("div","card-meta"); meta.append(el("span","",p.year+" · "+tiers[p.tier]),statusLabel(p));
-        const tags=el("div","flex");
-        if (p.lists.includes("Ilya 30")) tags.append(badge("Ilya 30","ilya"));
+        const tags=paperBadges(p);
         if (readingState(p.id)!=="unread") tags.append(badge(states[readingState(p.id)]));
-        card.append(meta,el("strong","",p.short_title),el("p","",p.summary_zh));
-        if (tags.childElementCount) card.append(tags);
+        card.append(meta,el("strong","",p.short_title),el("p","",p.summary_zh),tags);
         cards.append(card);
       }
-      s.append(el("h4","era-heading",c.label),cards);
+      s.append(el("h4","subtrack-heading",track+" · "+entries.length+" 篇"),cards);
     }
     sections.push(s);
   }
@@ -688,14 +754,14 @@ function lineageCard(pid) {
   const top = el("div","lineage-item-top");
   top.append(el("span","",p.short_title),el("span","detail",p.year+" · "+d.name_zh));
   const sub = el("div","lineage-item-sub",p.zh_title || p.title);
-  b.append(top,sub);
+  b.append(top,sub,paperBadges(p));
   return b;
 }
 function lineageChip(pid) {
   const p = byId.get(pid), d = domainById.get(p.domain);
   const b = button("","lineage-chip",() => selectPaper(pid,false));
   const dotEl = el("i","domain-dot"); dotEl.style.setProperty("--c",d.color);
-  b.append(dotEl,p.year+" "+p.short_title);
+  b.append(dotEl,p.year+" "+p.short_title,paperBadges(p));
   return b;
 }
 function renderLineageDock() {
@@ -759,6 +825,7 @@ function renderLineageDock() {
   centerCol.append(centerHead,
     el("div","lineage-current-title",p.title),
     el("div","lineage-current-zh",p.zh_title || ""),
+    paperBadges(p),
     el("p","lineage-current-sum",p.summary_zh)
   );
   const cActions = el("div","actions");
@@ -813,7 +880,10 @@ function closeInspector(restore=true) {
   $("focus-lineage").textContent="只看前后脉络";
   $("workspace").classList.remove("inspecting"); $("inspector").hidden=true;
   renderLineageDock();
-  if (wasFocused) { refresh(false); moveCamera(camera.x,camera.y,1,false); }
+  if (wasFocused) {
+    if (restore) refresh(false);
+    moveCamera(camera.x,camera.y,1,false);
+  }
   else highlightLineage();
   if (restore) {
     const target=selectedTrigger?.isConnected ? selectedTrigger : document.querySelector('.tab[aria-pressed="true"]');
@@ -830,9 +900,9 @@ function jumpGroup(label,ids) {
 }
 function renderInspector() {
   const p=byId.get(selected); if (!p) return;
-  const d=domainById.get(p.domain), details=$("inspector-body"), tags=el("div","flex");
+  const d=domainById.get(p.domain), details=$("inspector-body"), tags=paperBadges(p,true);
   const domainTag=badge(d.name_zh), mark=el("i","domain-dot"); mark.style.setProperty("--c",d.color); domainTag.prepend(mark);
-  tags.append(domainTag,badge(tiers[p.tier]),...p.lists.map(v => badge(v,v==="Ilya 30" ? "ilya" : "")));
+  tags.prepend(domainTag,badge(tiers[p.tier]));
   const card=el("div","status-card"), collections=el("div","flex"), actions=el("div","flex");
   card.append(statusLabel(p,true));
   for (const name of p.local.zotero_collections || []) collections.append(badge(name));
