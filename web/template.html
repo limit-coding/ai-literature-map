@@ -64,9 +64,33 @@ kbd{font:11px var(--mono);border:1px solid var(--border);border-radius:3px;paddi
 .section-head{padding:13px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
 .section-title{gap:9px}.section-title>.icon{color:var(--accent)}h2{font-size:16px;letter-spacing:-.02em}
 .detail{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-.map-stage{position:relative;background:var(--canvas);height:clamp(410px,calc(100dvh - 386px),850px);min-height:0}
-#atlas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
-#atlas.dragging,#atlas.dragging *{cursor:grabbing!important}
+.map-stage{position:relative;background:var(--canvas);height:clamp(430px,calc(100dvh - 360px),780px);min-height:0;overflow:auto;scrollbar-width:thin}
+#atlas{display:block;width:100%;height:100%;cursor:default;user-select:none}
+.lineage-dock{border-top:1px solid var(--border);background:var(--surface);padding:14px 16px}
+.lineage-dock-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.lineage-dock-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text)}
+.lineage-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.88fr) minmax(0,1fr);gap:12px;align-items:start}
+.lineage-col{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px;min-height:140px}
+.lineage-col.center{border-color:var(--accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
+.lineage-col-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;padding-bottom:7px;border-bottom:1px solid var(--faint)}
+.lineage-col-head h3{font-size:12px;letter-spacing:.02em;color:var(--secondary);display:flex;align-items:center;gap:6px}
+.lineage-col.before .lineage-col-head h3{color:#60a5fa}
+.lineage-col.center .lineage-col-head h3{color:var(--accent)}
+.lineage-col.after .lineage-col-head h3{color:#34d399}
+.lineage-list{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow:auto;scrollbar-width:thin;padding-right:2px}
+.lineage-item{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;padding:8px 10px;border:1px solid var(--border);border-left:3px solid var(--c);border-radius:7px;background:var(--surface)}
+.lineage-item:hover{border-color:var(--accent);background:var(--button)}
+.lineage-item-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;font-weight:600;color:var(--text)}
+.lineage-item-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lineage-subhead{font-size:11px;color:var(--muted);margin:9px 0 5px}
+.lineage-chips{display:flex;flex-wrap:wrap;gap:5px;max-height:110px;overflow:auto}
+.lineage-chip{font-size:11px;padding:3px 7px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--secondary);display:inline-flex;align-items:center;gap:5px}
+.lineage-chip:hover{border-color:var(--accent);color:var(--text)}
+.lineage-current-title{font-size:15px;font-weight:700;line-height:1.35;color:var(--text);margin-bottom:4px}
+.lineage-current-zh{font-size:12px;color:var(--secondary);margin-bottom:6px}
+.lineage-current-sum{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:10px}
+.lineage-hint{padding:12px 16px;border-top:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:980px){.lineage-cols{grid-template-columns:minmax(0,1fr)}}
 .era-fill{fill:var(--era)}.year-grid{stroke:var(--grid);stroke-dasharray:2 5;vector-effect:non-scaling-stroke;opacity:.75}
 .lane-rule{stroke:var(--border);vector-effect:non-scaling-stroke}.lane-alt{fill:var(--lane);opacity:.39}
 .axis-back{fill:var(--panel)}.rail-back{fill:var(--surface)}.axis-label{fill:var(--secondary);font:600 11px var(--sans)}
@@ -139,16 +163,19 @@ th,td{padding:10px 14px;border-bottom:1px solid var(--faint)}td:first-child{font
 <div class="filters"><span class="filter-label">领域</span><div id="domain-filters" class="flex" role="group" aria-label="领域筛选"></div></div>
 <div class="workspace" id="workspace"><div>
 <section class="panel" id="view-map"><div class="section-head"><div class="section-title"><svg class="icon"><use href="#i-map"/></svg><h2>演进脉络</h2><span id="map-count" class="detail"></span></div>
-<button id="edge-toggle" class="control" aria-pressed="true" title="切换连线显示范围">显示全部连线</button></div>
-<div class="map-stage" id="map-stage"><svg id="atlas" role="group" aria-label="文献演进图，可拖动画布，滚轮缩放，方向键平移" tabindex="0" xmlns="http://www.w3.org/2000/svg">
+<div class="actions"><button id="focus-lineage" class="control" aria-pressed="false" disabled title="仅在图中显示当前选中节点的前置与后续文献">只看前后脉络</button>
+<button id="edge-toggle" class="control" aria-pressed="true" title="切换连线显示范围">显示全部连线</button></div></div>
+<div class="chart-foot" style="border-top:0;border-bottom:1px solid var(--border)"><nav class="era-nav" id="era-nav" aria-label="跳转至年代"></nav><div class="zoom" aria-label="缩放">
+<button id="zoom-out" aria-label="缩小">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="放大">＋</button><button class="control" id="zoom-reset">100% 清晰</button><button class="control" id="fit">适配屏幕</button></div></div>
+<div class="map-stage" id="map-stage"><svg id="atlas" role="group" aria-label="文献演进图，点击任意节点查看前面与后面的演进脉络" tabindex="0" xmlns="http://www.w3.org/2000/svg">
 <defs><clipPath id="plot-clip"><rect id="plot-bounds"/></clipPath><clipPath id="axis-clip"><rect id="axis-bounds"/></clipPath><clipPath id="rail-clip"><rect id="rail-bounds"/></clipPath>
 <marker id="arrow" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="6" markerHeight="5" orient="auto"><path d="M0 0L10 4L0 8Z" fill="context-stroke"/></marker></defs>
 <g clip-path="url(#plot-clip)"><g id="world"><g id="backdrop"></g><g id="edges"></g><g id="nodes"></g></g></g>
 <g id="axis" clip-path="url(#axis-clip)"></g><g id="rail" clip-path="url(#rail-clip)"></g><g id="corner"></g></svg>
 <p id="map-empty" class="empty map-empty" hidden>没有符合筛选条件的文献</p></div>
-<div class="chart-foot"><nav class="era-nav" id="era-nav" aria-label="跳转至年代"></nav><div class="zoom" aria-label="缩放">
-<button id="zoom-out" aria-label="缩小">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="放大">＋</button><button class="control" id="fit">适配屏幕</button></div></div>
-<div class="chart-foot"><div id="legend" class="legend"></div><span class="detail">拖动平移 · 滚轮缩放 · 点选文献查看详情</span></div></section>
+<div id="lineage-hint" class="lineage-hint"><span>💡 画布已锁定防误拖，保持清晰可读；点击任意文献节点，即可在此直接查看它的 <strong>前面（前置奠基）</strong> 与 <strong>后面（后续演进）</strong>。</span><span>可通过上方年代按钮快速切换时期，或滚轮自然滚动浏览。</span></div>
+<div id="lineage-dock" class="lineage-dock" hidden></div>
+<div class="chart-foot"><div id="legend" class="legend"></div><span class="detail">画布固定不乱飘 · 滚轮/滚动条浏览 · 点击节点看前后脉络</span></div></section>
 <section class="panel" id="view-road" hidden><div class="section-head"><div class="section-title"><svg class="icon"><use href="#i-road"/></svg><h2>领域阅读路线</h2><span id="road-count" class="detail"></span></div></div><div id="roadmap" class="road-content"></div></section>
 <section class="panel" id="view-gaps" hidden><div class="section-head"><div class="section-title"><svg class="icon"><use href="#i-list"/></svg><h2>待补清单</h2><span id="gap-count" class="detail"></span></div>
 <div class="actions"><select class="control" id="gap-mode" aria-label="待补范围"><option value="both">含缺PDF</option><option value="missing">仅未收藏</option></select>
@@ -190,7 +217,7 @@ function loadProgress() {
   } catch { return new Map(); }
 }
 let progress = loadProgress();
-let activeView = "map", quick = "all", selected = null, hovered = null, showAllEdges = true;
+let activeView = "map", quick = "all", selected = null, hovered = null, showAllEdges = true, focusLineageOnly = false;
 let enabledDomains = new Set(), visible = [], visibleEdges = [], selectedTrigger = null;
 let progressSaved = true;
 const readingState = id => progress.get(id) || "unread";
@@ -287,6 +314,10 @@ function refresh(resetPosition=false) {
   const matchQuick = quickOptions.find(([key]) => key===quick)[2];
   const matches = papers.filter(p => matchQuick(p) && query.every(term => searchIndex.get(p.id).includes(term)));
   visible = matches.filter(p => !enabledDomains.size || enabledDomains.has(p.domain));
+  if (focusLineageOnly && selected && byId.has(selected)) {
+    const chain = computeLineage(selected);
+    visible = visible.filter(p => chain.ancestors.has(p.id) || chain.descendants.has(p.id));
+  }
   const ids = new Set(visible.map(p => p.id));
   visibleEdges = graph.edges.filter(e => ids.has(e.source) && ids.has(e.target));
   if (selected && !ids.has(selected)) closeInspector(false);
@@ -294,7 +325,7 @@ function refresh(resetPosition=false) {
   for (const [key,b] of quickButtons) b.setAttribute("aria-pressed",key===quick);
   for (const [id,b] of domainButtons) b.setAttribute("aria-pressed",id===null ? !enabledDomains.size : enabledDomains.has(id));
   for (const d of domains) domainCounts.get(d.id).textContent = matches.filter(p => p.domain===d.id).length;
-  renderMetrics(); renderGraph(resetPosition); renderRoadmap(); renderGaps();
+  renderMetrics(); renderGraph(resetPosition); renderLineageDock(); renderRoadmap(); renderGaps();
 }
 function setView(name) {
   activeView = name;
@@ -384,9 +415,9 @@ function drawNode(p) {
       svg("text",{x:69,y:metaY,fill:"var(--accent)","font-family":"var(--mono)","font-size":9},"Ilya"));
   }
   if (readingState(p.id)==="read") n.append(svg("text",{class:"node-check",x:box.w-18,y:metaY},"✓"));
-  n.onpointerenter = () => { if (!drag) { hovered=p.id; highlightLineage(); } };
+  n.onpointerenter = () => { hovered=p.id; highlightLineage(); };
   n.onpointerleave = () => { hovered=null; highlightLineage(); };
-  n.onclick = () => { if (!suppressClick) selectPaper(p.id,false,n); };
+  n.onclick = () => { selectPaper(p.id,false,n); };
   n.onkeydown = e => {
     if (["Enter"," "].includes(e.key)) { e.preventDefault(); selectPaper(p.id,false,n); }
   };
@@ -454,9 +485,18 @@ $("edge-toggle").onclick = () => {
   showAllEdges=!showAllEdges; $("edge-toggle").setAttribute("aria-pressed",showAllEdges);
   $("edge-toggle").textContent=showAllEdges ? "显示全部连线" : "仅显示选中脉络"; highlightLineage();
 };
-const camera = {x:0,y:0,k:.9};
+$("focus-lineage").onclick = () => {
+  if (!selected) return;
+  focusLineageOnly=!focusLineageOnly;
+  $("focus-lineage").setAttribute("aria-pressed",focusLineageOnly);
+  $("focus-lineage").textContent=focusLineageOnly ? "退出脉络聚焦" : "只看前后脉络";
+  refresh(true);
+  if (focusLineageOnly) fitGraph();
+  else moveCamera(camera.x,camera.y,1,true);
+};
+const camera = {x:0,y:0,k:1};
 const AXIS = 49;
-let animation = 0, drag = null, suppressClick = false;
+let animation = 0;
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 function viewport() {
   const w=$("map-stage").clientWidth, h=$("map-stage").clientHeight, rail=w<540 ? 92 : 135;
@@ -556,48 +596,37 @@ function centerOnPaper(id) {
 }
 for (const [i,c] of columns.entries()) {
   const b=button(c.start+"–"+c.end,"",() => {
-    const v=viewport(), k=clamp(v.pw/c.w,.55,1.3);
-    moveCamera(c.x+c.w/2-v.pw/(2*k),camera.y,k);
+    const v=viewport();
+    moveCamera(c.x,camera.y,1,true);
   });
   b.title=c.label; b.dataset.index=i; $("era-nav").append(b);
 }
-$("zoom-in").onclick=() => zoomAt(1.25);
-$("zoom-out").onclick=() => zoomAt(.8);
+$("zoom-in").onclick=() => zoomAt(1.2);
+$("zoom-out").onclick=() => zoomAt(.85);
+$("zoom-reset").onclick=() => moveCamera(camera.x,camera.y,1,true);
 $("fit").onclick=fitGraph;
 const atlas=$("atlas");
+// Fixed-clarity mode: mouse wheel scrolls horizontally/vertically without zooming or dragging
 atlas.addEventListener("wheel",e => {
-  e.preventDefault();
-  const rect=atlas.getBoundingClientRect(),v=viewport();
-  const delta=e.deltaY*(e.deltaMode===1 ? 16 : e.deltaMode===2 ? v.ph : 1);
-  zoomAt(Math.exp(-clamp(delta,-500,500)*.002),clamp(e.clientX-rect.left-v.rail,0,v.pw),clamp(e.clientY-rect.top-AXIS,0,v.ph));
-},{passive:false});
-atlas.onpointerdown=e => {
-  if (e.button!==0 || !e.isPrimary) return;
-  stopAnimation(); suppressClick=false;
-  drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:camera.x,y:camera.y,moved:false};
-};
-atlas.onpointermove=e => {
-  if (!drag || drag.id!==e.pointerId) return;
-  const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
-  if (!drag.moved && Math.hypot(dx,dy)<4) return;
-  if (!drag.moved) {
-    drag.moved=true; atlas.setPointerCapture(e.pointerId); atlas.classList.add("dragging"); hovered=null; highlightLineage();
+  if (e.ctrlKey || e.metaKey) return;
+  const v=viewport(), max=bounds(v,camera.k);
+  const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+  const dy = e.shiftKey ? 0 : e.deltaY;
+  const nextX = clamp(camera.x + dx / camera.k, 0, max.x);
+  const nextY = clamp(camera.y + dy / camera.k, 0, max.y);
+  if (nextX !== camera.x || nextY !== camera.y) {
+    e.preventDefault();
+    stopAnimation();
+    camera.x = nextX; camera.y = nextY;
+    updateCamera();
   }
-  camera.x=drag.x-dx/camera.k; camera.y=drag.y-dy/camera.k; updateCamera();
-};
-function endDrag(e) {
-  if (!drag || e.pointerId!==drag.id) return;
-  suppressClick=drag.moved; drag=null; atlas.classList.remove("dragging");
-  if (atlas.hasPointerCapture(e.pointerId)) atlas.releasePointerCapture(e.pointerId);
-}
-window.addEventListener("pointerup",endDrag);
-window.addEventListener("pointercancel",endDrag);
+},{passive:false});
 atlas.onkeydown=e => {
   const deltas={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
   if (deltas[e.key]) {
-    e.preventDefault(); const [dx,dy]=deltas[e.key]; moveCamera(camera.x+dx*90/camera.k,camera.y+dy*90/camera.k,camera.k,false);
-  } else if (e.key==="+" || e.key==="=") zoomAt(1.25);
-  else if (e.key==="-") zoomAt(.8);
+    e.preventDefault(); const [dx,dy]=deltas[e.key]; moveCamera(camera.x+dx*140/camera.k,camera.y+dy*110/camera.k,camera.k,false);
+  } else if (e.key==="+" || e.key==="=") zoomAt(1.2);
+  else if (e.key==="-") zoomAt(.85);
 };
 new ResizeObserver(updateCamera).observe($("map-stage"));
 
@@ -652,22 +681,140 @@ $("gap-mode").onchange=renderGaps;
 function section(title,...content) {
   const s=el("section"); s.append(el("h3","",title),...content); return s;
 }
+function lineageCard(pid) {
+  const p = byId.get(pid), d = domainById.get(p.domain);
+  const b = button("","lineage-item",() => selectPaper(pid,false));
+  b.style.setProperty("--c",d.color);
+  const top = el("div","lineage-item-top");
+  top.append(el("span","",p.short_title),el("span","detail",p.year+" · "+d.name_zh));
+  const sub = el("div","lineage-item-sub",p.zh_title || p.title);
+  b.append(top,sub);
+  return b;
+}
+function lineageChip(pid) {
+  const p = byId.get(pid), d = domainById.get(p.domain);
+  const b = button("","lineage-chip",() => selectPaper(pid,false));
+  const dotEl = el("i","domain-dot"); dotEl.style.setProperty("--c",d.color);
+  b.append(dotEl,p.year+" "+p.short_title);
+  return b;
+}
+function renderLineageDock() {
+  const dock = $("lineage-dock"), hint = $("lineage-hint"), focusBtn = $("focus-lineage");
+  focusBtn.disabled = !selected;
+  if (!selected || !byId.has(selected)) {
+    dock.hidden = true; hint.hidden = false;
+    if (focusLineageOnly) {
+      focusLineageOnly = false;
+      focusBtn.setAttribute("aria-pressed","false");
+      focusBtn.textContent = "只看前后脉络";
+    }
+    return;
+  }
+  hint.hidden = true; dock.hidden = false;
+  const p = byId.get(selected), d = domainById.get(p.domain);
+  const chain = computeLineage(selected);
+  const directParents = [...parents.get(selected)].sort((a,b) => byId.get(a).year - byId.get(b).year);
+  const directParentSet = new Set(directParents);
+  const earlierAncestors = [...chain.ancestors].filter(id => id !== selected && !directParentSet.has(id))
+    .sort((a,b) => byId.get(a).year - byId.get(b).year);
+  const directChildren = [...children.get(selected)].sort((a,b) => byId.get(a).year - byId.get(b).year);
+  const directChildSet = new Set(directChildren);
+  const laterDescendants = [...chain.descendants].filter(id => id !== selected && !directChildSet.has(id))
+    .sort((a,b) => byId.get(a).year - byId.get(b).year);
+
+  const head = el("div","lineage-dock-head");
+  const titleWrap = el("div","lineage-dock-title");
+  const dDot = el("i","domain-dot"); dDot.style.setProperty("--c",d.color);
+  titleWrap.append(dDot,el("span","","前后演进脉络 · "+p.short_title+" ("+p.year+")"),
+    el("span","detail","前面 "+(directParents.length+earlierAncestors.length)+" 篇 · 后面 "+(directChildren.length+laterDescendants.length)+" 篇"));
+  const headActions = el("div","actions");
+  headActions.append(
+    button("在全景图中定位","control",() => centerOnPaper(selected)),
+    button(focusLineageOnly ? "恢复全部文献" : "只看这条脉络","control",() => $("focus-lineage").click()),
+    button("关闭","control",() => closeInspector())
+  );
+  head.append(titleWrap,headActions);
+
+  const beforeCol = el("div","lineage-col before");
+  const beforeHead = el("div","lineage-col-head");
+  beforeHead.append(el("h3","","← 前面（前置奠基）"),el("span","detail","直接 "+directParents.length+" / 全部 "+(directParents.length+earlierAncestors.length)));
+  beforeCol.append(beforeHead);
+  if (directParents.length) {
+    const list = el("div","lineage-list");
+    for (const id of directParents) list.append(lineageCard(id));
+    beforeCol.append(list);
+  } else {
+    beforeCol.append(el("p","detail","这是该演进链条的起点文献（无前置节点）。"));
+  }
+  if (earlierAncestors.length) {
+    beforeCol.append(el("div","lineage-subhead","更早渊源（点击可继续回溯）："));
+    const chips = el("div","lineage-chips");
+    for (const id of earlierAncestors) chips.append(lineageChip(id));
+    beforeCol.append(chips);
+  }
+
+  const centerCol = el("div","lineage-col center");
+  const centerHead = el("div","lineage-col-head");
+  centerHead.append(el("h3","","● 当前节点"),statusLabel(p));
+  centerCol.append(centerHead,
+    el("div","lineage-current-title",p.title),
+    el("div","lineage-current-zh",p.zh_title || ""),
+    el("p","lineage-current-sum",p.summary_zh)
+  );
+  const cActions = el("div","actions");
+  const zLink = link("Zotero 打开 ↗",p.local.zotero_url,true);
+  const pLink = link("论文原文 ↗",paperURL(p));
+  if (zLink) cActions.append(zLink);
+  if (pLink) cActions.append(pLink);
+  centerCol.append(cActions);
+
+  const afterCol = el("div","lineage-col after");
+  const afterHead = el("div","lineage-col-head");
+  afterHead.append(el("h3","","后面（后续演进） →"),el("span","detail","直接 "+directChildren.length+" / 全部 "+(directChildren.length+laterDescendants.length)));
+  afterCol.append(afterHead);
+  if (directChildren.length) {
+    const list = el("div","lineage-list");
+    for (const id of directChildren) list.append(lineageCard(id));
+    afterCol.append(list);
+  } else {
+    afterCol.append(el("p","detail","该文献为当前最前沿节点，尚无后续衍生节点。"));
+  }
+  if (laterDescendants.length) {
+    afterCol.append(el("div","lineage-subhead","更后续发展（点击可继续追踪）："));
+    const chips = el("div","lineage-chips");
+    for (const id of laterDescendants) chips.append(lineageChip(id));
+    afterCol.append(chips);
+  }
+
+  const cols = el("div","lineage-cols");
+  cols.append(beforeCol,centerCol,afterCol);
+  dock.replaceChildren(head,cols);
+}
 function selectPaper(id,jump=false,trigger=null) {
   if (jump) {
     if (!visible.some(p => p.id===id)) {
-      $("search").value=""; quick="all"; enabledDomains.clear(); refresh();
+      $("search").value=""; quick="all"; enabledDomains.clear(); focusLineageOnly=false;
+      $("focus-lineage").setAttribute("aria-pressed","false");
+      $("focus-lineage").textContent="只看前后脉络";
+      refresh();
     }
     setView("map");
   }
   if (trigger) selectedTrigger=trigger;
   selected=id; hovered=null; $("inspector").hidden=false; $("workspace").classList.add("inspecting");
-  renderInspector(); $("inspector").scrollTop=0; highlightLineage();
+  renderInspector(); renderLineageDock(); $("inspector").scrollTop=0; highlightLineage();
   $("close-inspector").focus({preventScroll:true});
   if (jump) centerOnPaper(id);
 }
 function closeInspector(restore=true) {
-  selected=null; hovered=null; $("workspace").classList.remove("inspecting"); $("inspector").hidden=true;
-  highlightLineage();
+  const wasFocused = focusLineageOnly;
+  selected=null; hovered=null; focusLineageOnly=false;
+  $("focus-lineage").setAttribute("aria-pressed","false");
+  $("focus-lineage").textContent="只看前后脉络";
+  $("workspace").classList.remove("inspecting"); $("inspector").hidden=true;
+  renderLineageDock();
+  if (wasFocused) { refresh(false); moveCamera(camera.x,camera.y,1,false); }
+  else highlightLineage();
   if (restore) {
     const target=selectedTrigger?.isConnected ? selectedTrigger : document.querySelector('.tab[aria-pressed="true"]');
     target.focus({preventScroll:true});
