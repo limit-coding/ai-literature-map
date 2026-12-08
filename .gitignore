@@ -1,0 +1,11 @@
+# Personal Zotero / local filesystem artifacts (never commit private paths or PDFs)
+data/local_index.json
+data/merged_graph.json
+data/pdf_cache/
+dist/
+
+# Python / OS
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store

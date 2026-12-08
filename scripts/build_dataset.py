@@ -336,12 +336,25 @@ def build_bibtex(graph: dict) -> str:
 
 
 def main() -> None:
-    index = json.loads((ROOT / "data" / "local_index.json").read_text(encoding="utf-8"))
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Build AI literature graph and acquisition lists.")
+    parser.add_argument("--public", action="store_true", help="Build a sanitized public graph without local Zotero/file paths.")
+    parser.add_argument("--output-graph", type=Path, default=ROOT / "data" / "merged_graph.json")
+    parser.add_argument("--output-md", type=Path, default=ROOT / "dist" / "missing_papers.md")
+    parser.add_argument("--output-bib", type=Path, default=ROOT / "dist" / "missing_papers.bib")
+    args = parser.parse_args()
+
+    local_index_path = ROOT / "data" / "local_index.json"
+    if args.public or not local_index_path.exists():
+        index = {"zotero_items": [], "local_files": []}
+    else:
+        index = json.loads(local_index_path.read_text(encoding="utf-8"))
     graph = build_graph(index)
     outputs = {
-        ROOT / "data" / "merged_graph.json": json.dumps(graph, ensure_ascii=False, indent=2) + "\n",
-        ROOT / "dist" / "missing_papers.md": build_markdown(graph),
-        ROOT / "dist" / "missing_papers.bib": build_bibtex(graph),
+        args.output_graph: json.dumps(graph, ensure_ascii=False, indent=2) + "\n",
+        args.output_md: build_markdown(graph),
+        args.output_bib: build_bibtex(graph),
     }
     for path, content in outputs.items():
         path.parent.mkdir(parents=True, exist_ok=True)
